@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EzyHelpers Replacement Analysis Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background: #f8f9fa;
+            padding: 0 30px;
+            border-bottom: 2px solid #ddd;
+            overflow-x: auto;
+        }
+        
+        .nav-tab {
+            padding: 15px 30px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 1em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+        
+        .nav-tab:hover {
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+        
+        .nav-tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .filters {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border: 2px solid #667eea;
+        }
+        
+        .filters h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .filter-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .filter-item label {
+            margin-bottom: 5px;
+            color: #666;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+        
+        .filter-item select,
+        .filter-item input {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        .filter-item select:focus,
+        .filter-item input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .data-table thead {
+            background: #667eea;
+            color: white;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .data-table th {
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        
+        .data-table th:hover {
+            background: #5568d3;
+        }
+        
+        .data-table th::after {
+            content: '⇅';
+            position: absolute;
+            right: 10px;
+            opacity: 0.5;
+        }
+        
+        .data-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .data-table tbody tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .badge-danger {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+        
+        .badge-warning {
+            background: #fff9c4;
+            color: #f57c00;
+        }
+        
+        .badge-success {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        
+        .badge-info {
+            background: #b3e5fc;
+            color: #01579b;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 1em;
+            margin-bottom: 20px;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 20px;
+            gap: 10px;
+        }
+        
+        .pagination button {
+            padding: 8px 15px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .pagination button:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .pagination span {
+            padding: 8px 15px;
+            font-weight: 600;
+        }
+        
+        .insight-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .insight-card h3 {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+        
+        .insight-card ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .insight-card li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+        
+        .insight-card li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        @media (max-width: 768px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-group {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-tab {
+                padding: 15px 20px;
+                font-size: 0.9em;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 50px;
+            color: #999;
+            font-size: 1.2em;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 EzyHelpers Replacement Analysis Dashboard</h1>
+            <p>Comprehensive Analysis of Helper Replacements - FY 2025-26</p>
+        </div>
+        
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-label">Total Replacements</div>
+                <div class="stat-value" id="stat-total">149</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">With Valid Data</div>
+                <div class="stat-value" id="stat-valid">85</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Median Days Worked</div>
+                <div class="stat-value" id="stat-median">33</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Average Days Worked</div>
+                <div class="stat-value" id="stat-mean">47</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Unique Customers</div>
+                <div class="stat-value" id="stat-customers">76</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Unique Helpers</div>
+                <div class="stat-value" id="stat-helpers">91</div>
+            </div>
+        </div>
+        
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('dashboard')">📊 Dashboard</button>
+            <button class="nav-tab" onclick="showTab('time-period')">⏱️ Time Period Analysis</button>
+            <button class="nav-tab" onclick="showTab('customer')">👥 Customer Analysis</button>
+            <button class="nav-tab" onclick="showTab('charts')">📈 Charts & Visualizations</button>
+            <button class="nav-tab" onclick="showTab('data-table')">📋 Data Table</button>
+            <button class="nav-tab" onclick="showTab('insights')">💡 Key Insights</button>
+        </div>
+        
+        <div class="content">
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <div class="chart-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Replacements by Time Period</div>
+                        <canvas id="timePeriodChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Distribution by Days Slab</div>
+                        <canvas id="daysSlabChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Top 15 Customers by Replacement Count</div>
+                    <canvas id="topCustomersChart"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Monthly Replacement Trend (2025)</div>
+                    <canvas id="monthlyTrendChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Time Period Analysis Tab -->
+            <div id="time-period" class="tab-content">
+                <div class="filters">
+                    <h3>Filter by Time Period</h3>
+                    <div class="filter-group">
+                        <div class="filter-item">
+                            <label>Time Period</label>
+                            <select id="filterTimePeriod" onchange="applyFilters()">
+                                <option value="">All Periods</option>
+                                <option value="0-1 Month">0-1 Month (0-30 days)</option>
+                                <option value="2-3 Months">2-3 Months (31-90 days)</option>
+                                <option value="4-7 Months">4-7 Months (91-210 days)</option>
+                                <option value="8-11 Months">8-11 Months (211-330 days)</option>
+                                <option value="12+ Months">12+ Months (331+ days)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Time Period Distribution</div>
+                        <canvas id="timePeriodDetailChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Cumulative Percentage</div>
+                        <canvas id="cumulativeChart"></canvas>
+                    </div>
+                </div>
+                
+                <div id="timePeriodTable"></div>
+            </div>
+            
+            <!-- Customer Analysis Tab -->
+            <div id="customer" class="tab-content">
+                <div class="filters">
+                    <h3>Filter Customers</h3>
+                    <div class="filter-group">
+                        <div class="filter-item">
+                            <label>Customer Name</label>
+                            <select id="filterCustomer" onchange="applyFilters()">
+                                <option value="">All Customers</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label>Minimum Replacements</label>
+                            <select id="filterMinReplacements" onchange="applyFilters()">
+                                <option value="1">1+</option>
+                                <option value="2">2+</option>
+                                <option value="3">3+</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Customer Replacement Distribution</div>
+                    <canvas id="customerDistChart"></canvas>
+                </div>
+                
+                <div id="customerTable"></div>
+            </div>
+            
+            <!-- Charts & Visualizations Tab -->
+            <div id="charts" class="tab-content">
+                <div class="filters">
+                    <h3>Filters</h3>
+                    <div class="filter-group">
+                        <div class="filter-item">
+                            <label>Work Type</label>
+                            <select id="filterWorkType" onchange="applyFilters()">
+                                <option value="">All Types</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label>Days Range</label>
+                            <select id="filterDaysRange" onchange="applyFilters()">
+                                <option value="">All Ranges</option>
+                                <option value="0-10">0-10 days</option>
+                                <option value="10-30">10-30 days</option>
+                                <option value="30-60">30-60 days</option>
+                                <option value="60-90">60-90 days</option>
+                                <option value="90+">90+ days</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Work Type Distribution</div>
+                        <canvas id="workTypeChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Days Worked Distribution</div>
+                        <canvas id="daysDistChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">Replacement by Month</div>
+                        <canvas id="monthChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Society Distribution (Top 10)</div>
+                        <canvas id="societyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Data Table Tab -->
+            <div id="data-table" class="tab-content">
+                <div class="filters">
+                    <h3>Filter Data</h3>
+                    <div class="filter-group">
+                        <div class="filter-item">
+                            <label>Search</label>
+                            <input type="text" id="searchBox" placeholder="Search by customer, helper, work type..." onkeyup="applyFilters()">
+                        </div>
+                        <div class="filter-item">
+                            <label>Time Period</label>
+                            <select id="filterTableTimePeriod" onchange="applyFilters()">
+                                <option value="">All Periods</option>
+                                <option value="0-1 Month">0-1 Month</option>
+                                <option value="2-3 Months">2-3 Months</option>
+                                <option value="4-7 Months">4-7 Months</option>
+                                <option value="8-11 Months">8-11 Months</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label>Work Type</label>
+                            <select id="filterTableWorkType" onchange="applyFilters()">
+                                <option value="">All Types</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="export-buttons">
+                        <button class="btn btn-primary" onclick="exportToCSV()">📥 Export to CSV</button>
+                        <button class="btn btn-secondary" onclick="resetFilters()">🔄 Reset Filters</button>
+                    </div>
+                </div>
+                
+                <div id="tableContainer"></div>
+                <div class="pagination" id="pagination"></div>
+            </div>
+            
+            <!-- Insights Tab -->
+            <div id="insights" class="tab-content">
+                <div class="insight-card">
+                    <h3>🔴 Critical Findings</h3>
+                    <ul>
+                        <li>44.71% of all replacements occur within the first 30 days</li>
+                        <li>88.24% of replacements happen within first 90 days</li>
+                        <li>Only 11.76% of helpers are replaced after 90 days</li>
+                        <li>27% of replacements occur in the first 10 days alone</li>
+                    </ul>
+                </div>
+                
+                <div class="chart-grid">
+                    <div class="chart-container">
+                        <div class="chart-title">The 90-Day Critical Window</div>
+                        <canvas id="ninetyDayChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">Helper Retention by Milestone</div>
+                        <canvas id="milestoneChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="insight-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <h3>🎯 Strategic Recommendations</h3>
+                    <ul>
+                        <li><strong>Days 0-10:</strong> Daily check-ins and immediate support</li>
+                        <li><strong>Days 10-30:</strong> Every-other-day touchpoints</li>
+                        <li><strong>Days 30-60:</strong> Weekly engagement calls</li>
+                        <li><strong>Days 60-90:</strong> Bi-weekly check-ins</li>
+                        <li><strong>Day 90:</strong> Major milestone celebration and retention bonus</li>
+                    </ul>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">High-Risk Customers (3+ Replacements)</div>
+                    <canvas id="highRiskChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Embed corrected data
+        const rawData = [{"Replacement Date": "2025-07-01", "Customer Name": "Ruhna ", "Customer ID": "CUSTIN00169", "Contract Start Date": "2025-03-10", "Society": "#335, 4th main, 14th cross, Sadashivnagar", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Elderly care ", "Helper Name": "Mangala", "Helper Start Date": "2025-07-01", "Helper Exit Date": "2025-08-03", "Sales Person": "Laxmi", "Helper Provider": "Laxmi", "Days_Worked": 33.0, "Balance Contract Duration": 297, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-07-01", "Customer Name": "Triveni ", "Customer ID": "CUSTIN00111", "Contract Start Date": "2025-01-13", "Society": "Shriram Summitt", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeping cooking ", "Helper Name": "Dhanlaxmi", "Helper Start Date": "2025-07-02", "Helper Exit Date": "2025-08-04", "Sales Person": "Laxmi", "Helper Provider": "Laxmi", "Days_Worked": 33.0, "Balance Contract Duration": 265, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-07-01", "Customer Name": "Anuradha ", "Customer ID": "CUSTIN00043", "Contract Start Date": "2025-04-21", "Society": "Sobha Indraprastha", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Cooking and top up work ", "Helper Name": "Joslein", "Helper Start Date": "2025-07-01", "Helper Exit Date": "2025-08-04", "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 34.0, "Balance Contract Duration": 296, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-07-01", "Customer Name": "Uma", "Customer ID": "CUSTIN00056", "Contract Start Date": "2024-12-03", "Society": "Avs Arcade Bangalore", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeping and cooking ", "Helper Name": "Elina", "Helper Start Date": "2025-07-01", "Helper Exit Date": "2025-07-02", "Sales Person": "Laxmi", "Helper Provider": "Laxmi", "Days_Worked": 1.0, "Balance Contract Duration": 253, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-07-01", "Customer Name": "Richa", "Customer ID": "CUSTIN00053", "Contract Start Date": "2024-12-03", "Society": "Bangalore", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care and cooking ", "Helper Name": "Sita", "Helper Start Date": "2025-07-01", "Helper Exit Date": "2025-07-03", "Sales Person": "Laxmi", "Helper Provider": "Laxmi", "Days_Worked": 2.0, "Balance Contract Duration": 278, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-07-02", "Customer Name": "Jolly ", "Customer ID": "CUSTIN00430", "Contract Start Date": null, "Society": "Dnr Reflection,Bangalore", "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "Live-in", "Work Type": null, "Helper Name": "Aarti ", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": NaN, "Balance Contract Duration": -91, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-07", "Customer Name": "Sarika", "Customer ID": "CUSTIN00354", "Contract Start Date": null, "Society": "Purva Whitehall,Bangalore", "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "FT", "Work Type": null, "Helper Name": "Sushita", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ranjitha", "Days_Worked": NaN, "Balance Contract Duration": 0, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-08", "Customer Name": "Nikita", "Customer ID": "CUSTIN00441", "Contract Start Date": null, "Society": "Divyasree Elan Homes,Bangalore", "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "Live-in", "Work Type": null, "Helper Name": "Ganagandeep ", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": NaN, "Balance Contract Duration": 0, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-10", "Customer Name": "Bhawana", "Customer ID": "CUSTIN00190", "Contract Start Date": "2025-05-09", "Society": "Adarsh Esplande", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care , top up work", "Helper Name": "Anjali", "Helper Start Date": "2025-07-10", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 132.0, "Balance Contract Duration": 150, "Gap Before Next Helper (Days)": NaN, "Time_Period": "4-7 Months", "Days_Slab": "120-180 days"}, {"Replacement Date": "2025-07-10", "Customer Name": "Aditiya", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "FT", "Work Type": null, "Helper Name": "Sridevi ", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Prashant ", "Days_Worked": NaN, "Balance Contract Duration": 0, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-12", "Customer Name": "Abriham", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-12", "Customer Name": "Tania ", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "Live-in", "Work Type": null, "Helper Name": "Nisha ", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": NaN, "Balance Contract Duration": 0, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-13", "Customer Name": "Uma", "Customer ID": "CUSTIN00056", "Contract Start Date": "2024-12-03", "Society": "Avs Arcade Bangalore", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care and cooking ", "Helper Name": "Amola", "Helper Start Date": "2025-07-01", "Helper Exit Date": "2025-07-01", "Sales Person": "Laxmi", "Helper Provider": "Baba", "Days_Worked": 0.0, "Balance Contract Duration": 253, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-07-13", "Customer Name": "Nidhi", "Customer ID": "CUSTIN00029", "Contract Start Date": "2025-07-06", "Society": "Brigade Metropolis", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Elderly care ", "Helper Name": "Asha", "Helper Start Date": "2025-07-06", "Helper Exit Date": "2025-07-31", "Sales Person": "Laxmi", "Helper Provider": "Prashant ", "Days_Worked": 25.0, "Balance Contract Duration": 267, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-07-14", "Customer Name": "Devalina ", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Seema", "Days_Worked": NaN, "Balance Contract Duration": 0, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-14", "Customer Name": "Priyanka ", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "Live-in", "Work Type": null, "Helper Name": "Shaymali ", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": NaN, "Balance Contract Duration": 0, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-17", "Customer Name": "Kavita", "Customer ID": "CUSTIN00072", "Contract Start Date": "2025-05-23", "Society": "Akmey Harmony", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "FT", "Work Type": "Baby care", "Helper Name": "Priya", "Helper Start Date": "2025-07-17", "Helper Exit Date": "2025-08-07", "Sales Person": "Laxmi", "Helper Provider": "Prashant ", "Days_Worked": 21.0, "Balance Contract Duration": 309, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-07-19", "Customer Name": "Shreshtha", "Customer ID": "CUSTIN00640", "Contract Start Date": "2025-07-17", "Society": "Sobha Iris", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "FT", "Work Type": "Baby care", "Helper Name": "Shilpie", "Helper Start Date": "2025-07-20", "Helper Exit Date": "2025-08-10", "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 21.0, "Balance Contract Duration": 309, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-07-19", "Customer Name": "Shashank", "Customer ID": "CUSTIN00007", "Contract Start Date": "2025-07-18", "Society": "VRR Fortuna", "Contract Period (Months)": 2.0, "Days": 60.0, "Placement Type": "Live-in", "Work Type": "Elderly care ", "Helper Name": "Kishan", "Helper Start Date": "2025-07-18", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Baba", "Days_Worked": 124.0, "Balance Contract Duration": -83, "Gap Before Next Helper (Days)": NaN, "Time_Period": "4-7 Months", "Days_Slab": "120-180 days"}, {"Replacement Date": "2025-07-21", "Customer Name": "Tulika", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "Live-in", "Work Type": null, "Helper Name": "Nisha", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": NaN, "Balance Contract Duration": 0, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-21", "Customer Name": "Shalini ", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "Live-in", "Work Type": null, "Helper Name": "Kamla ", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Seema", "Days_Worked": NaN, "Balance Contract Duration": -148, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-22", "Customer Name": "Shalini ", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "Live-in", "Work Type": null, "Helper Name": "Sarisu", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": NaN, "Balance Contract Duration": -148, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-24", "Customer Name": "Neharika", "Customer ID": "CUSTIN00300", "Contract Start Date": "2025-03-24", "Society": "Embessy Pristine", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeping", "Helper Name": "Sekha Devi", "Helper Start Date": "2025-07-24", "Helper Exit Date": "2025-08-25", "Sales Person": "Laxmi", "Helper Provider": "Laxmi", "Days_Worked": 32.0, "Balance Contract Duration": 298, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-07-24", "Customer Name": "Monika", "Customer ID": "CUSTIN00568", "Contract Start Date": "2025-07-09", "Society": "The Green Terrace", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care", "Helper Name": "Sita", "Helper Start Date": "2025-07-24", "Helper Exit Date": "2025-08-25", "Sales Person": "Laxmi", "Helper Provider": "Prashant ", "Days_Worked": 32.0, "Balance Contract Duration": 298, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-07-24", "Customer Name": "Vinita ", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "Live-in", "Work Type": null, "Helper Name": "Pratima", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Seema", "Days_Worked": NaN, "Balance Contract Duration": 0, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-25", "Customer Name": "Akansha", "Customer ID": "CUSTIN00237", "Contract Start Date": null, "Society": "Snn Raj Etternia, Bangalore", "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": "Live-in", "Work Type": null, "Helper Name": "Kajala", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Seema", "Days_Worked": NaN, "Balance Contract Duration": 0, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-07-28", "Customer Name": "Jaya", "Customer ID": "CUSTIN00184", "Contract Start Date": "2025-06-03", "Society": "Sobha Royal Pavillion", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care", "Helper Name": "Jinisha", "Helper Start Date": "2025-07-28", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": "Baba", "Days_Worked": 42.0, "Balance Contract Duration": 210, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-08-01", "Customer Name": "Sourabh", "Customer ID": "CUSTIN00539", "Contract Start Date": "2025-06-15", "Society": "Nagarjuna Greenridge", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "FT", "Work Type": "Baby care", "Helper Name": "Kaveri", "Helper Start Date": "2025-08-30", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 9.0, "Balance Contract Duration": 243, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-08-01", "Customer Name": "Nidhi", "Customer ID": "CUSTIN00029", "Contract Start Date": "2025-07-06", "Society": "Brigade Metropolis", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Elderly care ", "Helper Name": "Chita", "Helper Start Date": "2025-08-01", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 38.0, "Balance Contract Duration": 267, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-08-03", "Customer Name": "Subho", "Customer ID": "CUSTIN00673", "Contract Start Date": "2025-01-12", "Society": "Sipani Viveza Electronic city", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care", "Helper Name": "Manisha", "Helper Start Date": "2025-08-03", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 36.0, "Balance Contract Duration": 294, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-08-04", "Customer Name": "Ruhna", "Customer ID": "CUSTIN00169", "Contract Start Date": "2025-03-10", "Society": "#335, 4th main, 14th cross, Sadashivnagar", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Elderly care ", "Helper Name": "Cristina", "Helper Start Date": "2025-08-01", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 38.0, "Balance Contract Duration": 271, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-08-07", "Customer Name": "Sourabh", "Customer ID": "CUSTIN00539", "Contract Start Date": "2025-06-15", "Society": "Nagarjuna Greenridge", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "FT", "Work Type": "Baby care", "Helper Name": "Kaveri", "Helper Start Date": "2025-08-30", "Helper Exit Date": "2025-09-02", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 3.0, "Balance Contract Duration": 243, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-08-11", "Customer Name": "Shardha", "Customer ID": "CUSTIN00676", "Contract Start Date": "2025-07-19", "Society": "Adarsh palm Meadows", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeping", "Helper Name": "Sukurmani", "Helper Start Date": "2025-08-03", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 36.0, "Balance Contract Duration": 294, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-08-13", "Customer Name": "Triveni ", "Customer ID": "a", "Contract Start Date": "2025-01-13", "Society": "Shriram Summitt", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeping", "Helper Name": "Nikita", "Helper Start Date": "2025-08-07", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 32.0, "Balance Contract Duration": 265, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-08-18", "Customer Name": "Bhawana", "Customer ID": "CUSTIN00495", "Contract Start Date": "2025-05-20", "Society": "309, The Nest Apartment, PH01, 6TH B cross", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeping", "Helper Name": "Menuka", "Helper Start Date": "2025-08-18", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 21.0, "Balance Contract Duration": 150, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-08-18", "Customer Name": "Dasney", "Customer ID": "CUSTIN00183", "Contract Start Date": "2025-05-30", "Society": "Bren Imeria", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care", "Helper Name": "Anita", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": 319, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-08-18", "Customer Name": "Shrestha", "Customer ID": "CUSTIN00640", "Contract Start Date": "2025-07-17", "Society": "Sobha Iris", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "FT", "Work Type": "Baby care", "Helper Name": "Menuka", "Helper Start Date": "2025-08-15", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 24.0, "Balance Contract Duration": 306, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-08-20", "Customer Name": "Prakruthi", "Customer ID": "CUSTIN00769", "Contract Start Date": "2025-08-14", "Society": "No 3, Chandru Nivas, 3rd Floor, 13th Main RMV Extension", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care", "Helper Name": "Kesia", "Helper Start Date": "2025-08-20", "Helper Exit Date": "2025-08-23", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 3.0, "Balance Contract Duration": 327, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-08-21", "Customer Name": "Shashank", "Customer ID": "CUSTIN00770", "Contract Start Date": "2025-05-07", "Society": "288, Vista Living 8th cross, opposite  Bachpan play school, KPC Layout", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "FT", "Work Type": "Baby care", "Helper Name": "Usha", "Helper Start Date": "2025-08-21", "Helper Exit Date": "2025-09-08", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 18.0, "Balance Contract Duration": 187, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "10-20 days"}, {"Replacement Date": "2025-08-28", "Customer Name": "Mahuya", "Customer ID": "CUSTIN00771", "Contract Start Date": "2025-08-21", "Society": "SIP Abacus, 2nd floor, JG Tower", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "FT", "Work Type": "Housekeeping", "Helper Name": "Aarti", "Helper Start Date": "2025-08-28", "Helper Exit Date": "2025-09-09", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 12.0, "Balance Contract Duration": 318, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "10-20 days"}, {"Replacement Date": "2025-08-29", "Customer Name": "Dasney", "Customer ID": "CUSTIN00183", "Contract Start Date": "2025-05-30", "Society": "Bren Imperia", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care", "Helper Name": "Nomita", "Helper Start Date": "2025-08-29", "Helper Exit Date": "2025-09-09", "Sales Person": "Laxmi", "Helper Provider": null, "Days_Worked": 11.0, "Balance Contract Duration": 319, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "10-20 days"}, {"Replacement Date": "2025-09-08", "Customer Name": "Mr. Abhriram ", "Customer ID": null, "Contract Start Date": "2025-05-26", "Society": "Indiranagar - indiviodual house ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Elderly care ", "Helper Name": "Govindhammal", "Helper Start Date": "2025-08-09", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Seema", "Days_Worked": 102.0, "Balance Contract Duration": 228, "Gap Before Next Helper (Days)": NaN, "Time_Period": "4-7 Months", "Days_Slab": "90-120 days"}, {"Replacement Date": "2025-12-08", "Customer Name": "Sourav baid ", "Customer ID": null, "Contract Start Date": "2025-06-05", "Society": "Sattva Divinity ", "Contract Period (Months)": 6.0, "Days": 180.0, "Placement Type": "Live-in", "Work Type": "Baby care ", "Helper Name": "Budani ", "Helper Start Date": "2025-12-08", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": -19.0, "Balance Contract Duration": 199, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-05-08", "Customer Name": "Shweta", "Customer ID": null, "Contract Start Date": "2024-12-30", "Society": "S2 Avenue ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeping / Baby care ", "Helper Name": "Sristi", "Helper Start Date": "2025-05-08", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 195.0, "Balance Contract Duration": 135, "Gap Before Next Helper (Days)": NaN, "Time_Period": "4-7 Months", "Days_Slab": "180+ days"}, {"Replacement Date": "2025-08-20", "Customer Name": "Himanhu ", "Customer ID": null, "Contract Start Date": "2025-01-04", "Society": "Bavisha gardenia phase 2", "Contract Period (Months)": 6.0, "Days": 180.0, "Placement Type": "Live-in", "Work Type": "Baby care / Housekeeping ", "Helper Name": "Tara", "Helper Start Date": "2025-09-20", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 60.0, "Balance Contract Duration": 120, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-08-16", "Customer Name": "Tanima", "Customer ID": null, "Contract Start Date": "2025-07-07", "Society": "Mahaveer Willet", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeping ", "Helper Name": "Suman", "Helper Start Date": "2025-08-16", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 95.0, "Balance Contract Duration": 235, "Gap Before Next Helper (Days)": NaN, "Time_Period": "4-7 Months", "Days_Slab": "90-120 days"}, {"Replacement Date": "2025-08-26", "Customer Name": "Avinash ", "Customer ID": null, "Contract Start Date": "2025-07-24", "Society": "The Empyrean", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Baby care ", "Helper Name": "Ganga", "Helper Start Date": "2025-08-26", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 85.0, "Balance Contract Duration": 245, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-08-20", "Customer Name": "Jolly ", "Customer ID": null, "Contract Start Date": "2025-04-15", "Society": "DNR Reflextion ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeping / Baby care ", "Helper Name": "Mamtha", "Helper Start Date": "2025-08-20", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 91.0, "Balance Contract Duration": 239, "Gap Before Next Helper (Days)": NaN, "Time_Period": "4-7 Months", "Days_Slab": "90-120 days"}, {"Replacement Date": "2025-08-31", "Customer Name": "Shalini ", "Customer ID": null, "Contract Start Date": "2025-05-27", "Society": "Kidzee", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeoing ", "Helper Name": "Rekha", "Helper Start Date": "2025-08-31", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 80.0, "Balance Contract Duration": 182, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-08-24", "Customer Name": "Anil", "Customer ID": null, "Contract Start Date": "2025-07-11", "Society": "Mariot", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live-in", "Work Type": "Housekeeoing ", "Helper Name": "Susana", "Helper Start Date": "2025-08-25", "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": 86.0, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-01", "Customer Name": "Shashank", "Customer ID": "CUSTIN00770", "Contract Start Date": "2025-05-07", "Society": "Vista Living", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care", "Helper Name": "Gouri", "Helper Start Date": "2025-09-01", "Helper Exit Date": "2025-09-02", "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 1.0, "Balance Contract Duration": 187, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-09-01", "Customer Name": "Sourabh", "Customer ID": "CUSTIN00539", "Contract Start Date": "2025-06-15", "Society": "Nagarjuna Greenridge", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care", "Helper Name": "Anju", "Helper Start Date": "2025-09-05", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Anjum", "Days_Worked": 75.0, "Balance Contract Duration": 243, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-04", "Customer Name": "Jaya", "Customer ID": "CUSTIN00184", "Contract Start Date": "2025-06-03", "Society": "Sobha Royal Pavillion", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping and baby care", "Helper Name": "Sameli", "Helper Start Date": "2025-09-02", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 78.0, "Balance Contract Duration": 210, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-05", "Customer Name": "Uma", "Customer ID": "CUSTIN00056", "Contract Start Date": "2024-12-03", "Society": "AVS Arcade", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care", "Helper Name": "Ranjitha", "Helper Start Date": "2025-09-04", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Ranjitha", "Days_Worked": 76.0, "Balance Contract Duration": 253, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-01", "Customer Name": "Akhil", "Customer ID": "CUSTIN00772", "Contract Start Date": "2025-09-01", "Society": "Greenwood FRegency", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care", "Helper Name": "Sunali", "Helper Start Date": "2025-09-08", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Laxmi", "Days_Worked": 72.0, "Balance Contract Duration": 258, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-08", "Customer Name": "Meera", "Customer ID": "CUSTIN00773", "Contract Start Date": "2025-07-04", "Society": "Sree Casa Grande", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping And cooking ", "Helper Name": "Senthamarai", "Helper Start Date": "2025-09-08", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 72.0, "Balance Contract Duration": 258, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-11", "Customer Name": "Dinesh", "Customer ID": "CUSTIN00565", "Contract Start Date": "2025-07-03", "Society": "Mana Tropical", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping and cooking ", "Helper Name": "Tulsi", "Helper Start Date": "2025-09-13", "Helper Exit Date": "2025-09-21", "Sales Person": "Laxmi", "Helper Provider": "Prashant ", "Days_Worked": 8.0, "Balance Contract Duration": 322, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-09-13", "Customer Name": "Mahati", "Customer ID": "CUSTIN00774", "Contract Start Date": "2025-08-16", "Society": "Sarita Elligance", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care", "Helper Name": "Mariyam", "Helper Start Date": "2025-09-13", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 67.0, "Balance Contract Duration": 263, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-17", "Customer Name": "Ruhna", "Customer ID": "CUSTIN00169", "Contract Start Date": "2025-03-10", "Society": "#335, 4th main, 14th cross, Sadashivnagar", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Elderly care ", "Helper Name": "Bitti", "Helper Start Date": "2025-09-21", "Helper Exit Date": "2025-09-24", "Sales Person": "Laxmi", "Helper Provider": "Laxmi", "Days_Worked": 3.0, "Balance Contract Duration": 271, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-09-17", "Customer Name": "Tanshika", "Customer ID": "CUSTIN00477", "Contract Start Date": "2025-05-01", "Society": "JRC Palladio", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Cooking", "Helper Name": "Kalpana", "Helper Start Date": "2025-09-16", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 64.0, "Balance Contract Duration": 266, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-17", "Customer Name": "Rohini", "Customer ID": "CUSTIN00670", "Contract Start Date": "2025-06-01", "Society": "Surbacon Maple", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Baby care", "Helper Name": "Pavithra", "Helper Start Date": "2025-09-17", "Helper Exit Date": "2025-09-20", "Sales Person": "Laxmi", "Helper Provider": "Laxmi", "Days_Worked": 3.0, "Balance Contract Duration": 327, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-09-17", "Customer Name": "Richa", "Customer ID": "CUSTIN00775", "Contract Start Date": "2025-08-26", "Society": "Prestige Santhinekethan", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping", "Helper Name": "Mukta", "Helper Start Date": "2025-09-15", "Helper Exit Date": "2025-09-18", "Sales Person": "Laxmi", "Helper Provider": "Laxmi", "Days_Worked": 3.0, "Balance Contract Duration": 278, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-09-24", "Customer Name": "Loveline", "Customer ID": "CUSTIN00008", "Contract Start Date": "2025-06-05", "Society": "Prestige Santhinekethan", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping", "Helper Name": "Saloni", "Helper Start Date": "2025-09-23", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 57.0, "Balance Contract Duration": 273, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-09-24", "Customer Name": "Bhavana", "Customer ID": "CUSTIN00776", "Contract Start Date": "2025-09-24", "Society": "1E ISRO Colony Jalahalli", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping and cooking ", "Helper Name": "Gunoprabha", "Helper Start Date": "2025-09-25", "Helper Exit Date": "2025-09-27", "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 2.0, "Balance Contract Duration": 328, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-09-09", "Customer Name": "Manisha ", "Customer ID": null, "Contract Start Date": "2025-06-13", "Society": "Hamilton homes ", "Contract Period (Months)": 11.0, "Days": NaN, "Placement Type": "Live In", "Work Type": "Baby care , Cooking ", "Helper Name": "Anisha", "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": NaN, "Balance Contract Duration": "#VALUE!", "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-10-09", "Customer Name": "Shalini ", "Customer ID": null, "Contract Start Date": "2025-05-22", "Society": "Kidzee", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping , baby care ", "Helper Name": "Sabina", "Helper Start Date": "2025-10-09", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 41.0, "Balance Contract Duration": 182, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-09-15", "Customer Name": "Anil ", "Customer ID": null, "Contract Start Date": "2025-06-29", "Society": "Marratt Pimento", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping , baby care ", "Helper Name": "Ashina", "Helper Start Date": "2025-09-15", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 65.0, "Balance Contract Duration": 265, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-16", "Customer Name": "Dipika", "Customer ID": null, "Contract Start Date": "2025-07-25", "Society": "Indiranagar - indiviodual house ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care ", "Helper Name": "Sunita", "Helper Start Date": "2025-09-16", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 64.0, "Balance Contract Duration": 266, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-16", "Customer Name": "Saurabh ", "Customer ID": null, "Contract Start Date": "2025-05-05", "Society": "Sattva Divinity ", "Contract Period (Months)": 6.0, "Days": 180.0, "Placement Type": "Live In", "Work Type": "Baby care ", "Helper Name": "Pintu ", "Helper Start Date": "2025-09-16", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Seema", "Days_Worked": 64.0, "Balance Contract Duration": 116, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-19", "Customer Name": "Aditiya ", "Customer ID": null, "Contract Start Date": "2025-02-20", "Society": "Alaya by essem ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Cooking , Housekeeping ", "Helper Name": "Dhanlaxmi ", "Helper Start Date": "2025-09-19", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Seema", "Days_Worked": 61.0, "Balance Contract Duration": 269, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-29", "Customer Name": "Arushi ", "Customer ID": null, "Contract Start Date": "2025-12-09", "Society": "Jhanvi enclave ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Baby care ", "Helper Name": "Panchali ", "Helper Start Date": "2025-09-29", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Prashant ", "Days_Worked": 51.0, "Balance Contract Duration": -34, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-09-30", "Customer Name": "Prakash ", "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": 6.0, "Days": 180.0, "Placement Type": "Full Time", "Work Type": "Baby care ", "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Prashant ", "Days_Worked": NaN, "Balance Contract Duration": 180, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": "2025-12-09", "Customer Name": "Sunita", "Customer ID": null, "Contract Start Date": "2025-06-26", "Society": "Elan", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Cooking , Housekeeping ", "Helper Name": "Tara ", "Helper Start Date": "2025-12-09", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": -20.0, "Balance Contract Duration": 350, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-09-19", "Customer Name": "Sumitra ", "Customer ID": null, "Contract Start Date": "2026-08-29", "Society": "SNN raj  Serinity ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Cooking , Housekeeping ", "Helper Name": "Agni ", "Helper Start Date": "2025-09-19", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 61.0, "Balance Contract Duration": 269, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-09-30", "Customer Name": "Megha", "Customer ID": null, "Contract Start Date": "2025-09-23", "Society": "Nagarjuna Meadows Phase II", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Baby care ", "Helper Name": "Shruti ", "Helper Start Date": "2025-09-30", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 50.0, "Balance Contract Duration": 280, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-09-18", "Customer Name": "Mahesh ", "Customer ID": null, "Contract Start Date": "2025-04-19", "Society": null, "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care ", "Helper Name": "Kiran ", "Helper Start Date": "2025-09-18", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 62.0, "Balance Contract Duration": 268, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-10-04", "Customer Name": "Richa", "Customer ID": "CUSTIN00775", "Contract Start Date": "2025-08-26", "Society": "Prestige Santhinekethan", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping", "Helper Name": "Gouri", "Helper Start Date": "2025-10-03", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 47.0, "Balance Contract Duration": 278, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-10-04", "Customer Name": "Ruhna", "Customer ID": "CUSTIN00169", "Contract Start Date": "2025-03-10", "Society": "Sadshivnagar", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Elderly care ", "Helper Name": "Varlakshmu", "Helper Start Date": "2025-10-03", "Helper Exit Date": "2025-10-21", "Sales Person": "Laxmi", "Helper Provider": "Sindhu", "Days_Worked": 18.0, "Balance Contract Duration": 271, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "10-20 days"}, {"Replacement Date": "2025-10-06", "Customer Name": "Sharfin ", "Customer ID": "CUSTIN00030", "Contract Start Date": "2025-06-15", "Society": "Sobha Silicon Oasis", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping", "Helper Name": "Vibha", "Helper Start Date": "2025-10-06", "Helper Exit Date": "2025-10-07", "Sales Person": "Laxmi", "Helper Provider": "Ranjitha", "Days_Worked": 1.0, "Balance Contract Duration": 329, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-10-13", "Customer Name": "Pooja", "Customer ID": "CUSTIN00785", "Contract Start Date": "2025-09-15", "Society": "Orchid woods Apartment", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Baby care", "Helper Name": "Bimala", "Helper Start Date": "2025-09-15", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Baba", "Days_Worked": 65.0, "Balance Contract Duration": 265, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "60-90 days"}, {"Replacement Date": "2025-10-15", "Customer Name": "Somyakant", "Customer ID": null, "Contract Start Date": "2025-06-09", "Society": "Odisha", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Elderly care ", "Helper Name": "Bidulata", "Helper Start Date": "2025-10-15", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Prashant ", "Days_Worked": 35.0, "Balance Contract Duration": 295, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-10-23", "Customer Name": "Bhawana", "Customer ID": "CUSTIN00190", "Contract Start Date": "2025-05-09", "Society": "Adarsh Esplande", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby Care", "Helper Name": "Shalini", "Helper Start Date": "2025-10-23", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 27.0, "Balance Contract Duration": 150, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-10-24", "Customer Name": "Subho", "Customer ID": "CUSTIN00673", "Contract Start Date": "2025-01-12", "Society": "Sipani Viveza Electronic city", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby Care and Cooking", "Helper Name": "Rajlakshmi", "Helper Start Date": "2025-10-24", "Helper Exit Date": "2025-10-24", "Sales Person": "Laxmi", "Helper Provider": "Sindhu", "Days_Worked": 0.0, "Balance Contract Duration": 294, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-10-29", "Customer Name": "Shivam", "Customer ID": "CUSTIN00001", "Contract Start Date": "2025-10-28", "Society": "Srinivas Palm Woods", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Baby Care", "Helper Name": "Subhadra", "Helper Start Date": "2025-10-29", "Helper Exit Date": "2025-10-30", "Sales Person": "Laxmi", "Helper Provider": "Seema", "Days_Worked": 1.0, "Balance Contract Duration": 329, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-10-29", "Customer Name": "Shailee", "Customer ID": "CUSTIN00454", "Contract Start Date": "2025-04-12", "Society": "Uber Verdant", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Baby Care", "Helper Name": "Ausha", "Helper Start Date": "2025-10-29", "Helper Exit Date": "2025-10-30", "Sales Person": "Laxmi", "Helper Provider": "Prashant ", "Days_Worked": 1.0, "Balance Contract Duration": 329, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-10-30", "Customer Name": "Manish", "Customer ID": "CUSTIN00803", "Contract Start Date": "2025-10-29", "Society": "Udhodaya Aqua", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Baby Care", "Helper Name": "Srita", "Helper Start Date": "2025-10-30", "Helper Exit Date": null, "Sales Person": "Laxmi", "Helper Provider": "Prashant ", "Days_Worked": 20.0, "Balance Contract Duration": 310, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-10-10", "Customer Name": "Shefa", "Customer ID": "CUSTIN00802", "Contract Start Date": "2025-08-16", "Society": "Woodsvale, Ittanguru Rd,", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care ", "Helper Name": "Sirjana", "Helper Start Date": "2025-10-10", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 40.0, "Balance Contract Duration": 290, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-10-28", "Customer Name": "Divya", "Customer ID": "CUSTIN00353", "Contract Start Date": "2025-03-09", "Society": "Prestige Ozone Villa", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Houekeeping ", "Helper Name": "Ganga", "Helper Start Date": "2025-10-28", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 22.0, "Balance Contract Duration": 308, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-10-24", "Customer Name": "Arif", "Customer ID": null, "Contract Start Date": "2025-10-10", "Society": "individual house ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Elderly care ", "Helper Name": "Noorunnisa", "Helper Start Date": "2025-10-24", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Seema", "Days_Worked": 26.0, "Balance Contract Duration": 304, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-10-31", "Customer Name": "Shalini ", "Customer ID": "CUSTIN00431", "Contract Start Date": "2025-04-12", "Society": "Meadows ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping ", "Helper Name": "Sarwasti ", "Helper Start Date": "2025-10-31", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 19.0, "Balance Contract Duration": 182, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "10-20 days"}, {"Replacement Date": "2025-01-10", "Customer Name": "Arushi ", "Customer ID": "CUSTIN00736", "Contract Start Date": "2025-09-11", "Society": "Jhanvi enclave ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Bbay care ", "Helper Name": "paanchali ", "Helper Start Date": "2025-01-10", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Prashant ", "Days_Worked": 313.0, "Balance Contract Duration": -34, "Gap Before Next Helper (Days)": NaN, "Time_Period": "8-11 Months", "Days_Slab": "180+ days"}, {"Replacement Date": "2025-10-29", "Customer Name": "Liha", "Customer ID": null, "Contract Start Date": "2025-10-12", "Society": null, "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care ", "Helper Name": "Jeena", "Helper Start Date": "2025-10-29", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Baba", "Days_Worked": 21.0, "Balance Contract Duration": 309, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "20-30 days"}, {"Replacement Date": "2025-10-13", "Customer Name": "Shravan", "Customer ID": null, "Contract Start Date": "2024-12-05", "Society": "Cadenza", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Bbay care ", "Helper Name": "Laxmi ", "Helper Start Date": "2025-10-13", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Seema", "Days_Worked": 37.0, "Balance Contract Duration": 293, "Gap Before Next Helper (Days)": NaN, "Time_Period": "2-3 Months", "Days_Slab": "30-60 days"}, {"Replacement Date": "2025-11-17", "Customer Name": "Surbhi ", "Customer ID": null, "Contract Start Date": "2025-10-04", "Society": "APR", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Couple", "Helper Name": "Tara ", "Helper Start Date": "2025-11-17", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ranjitha", "Days_Worked": 2.0, "Balance Contract Duration": 328, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-11-18", "Customer Name": "Deepak ", "Customer ID": null, "Contract Start Date": "2025-10-18", "Society": "Pizza shop ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Housekeeping ", "Helper Name": "Vikas ", "Helper Start Date": "2025-11-18", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Baba", "Days_Worked": 1.0, "Balance Contract Duration": 328, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-11-18", "Customer Name": "Deepak ", "Customer ID": null, "Contract Start Date": "2025-10-18", "Society": "Pizza shop ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Full Time", "Work Type": "Housekeeping ", "Helper Name": "Bikas", "Helper Start Date": "2025-11-18", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Baba", "Days_Worked": 1.0, "Balance Contract Duration": 328, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-11-17", "Customer Name": "Deepika", "Customer ID": null, "Contract Start Date": "2025-04-20", "Society": "Indiranagar", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Cooking , Housekeeping ", "Helper Name": "Pooja", "Helper Start Date": "2025-11-17", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 2.0, "Balance Contract Duration": 328, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-11-11", "Customer Name": "Shalini ", "Customer ID": "CUSTIN00431", "Contract Start Date": "2025-04-12", "Society": "Meadows ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Cooking , Housekeeping ", "Helper Name": "Bogi", "Helper Start Date": "2025-11-11", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 8.0, "Balance Contract Duration": 182, "Gap Before Next Helper (Days)": NaN, "Time_Period": "0-1 Month", "Days_Slab": "0-10 days"}, {"Replacement Date": "2025-05-11", "Customer Name": "Jatin ", "Customer ID": null, "Contract Start Date": "2025-09-03", "Society": "Sai Paradise", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care , Housekeeping ", "Helper Name": "karishma", "Helper Start Date": "2025-05-11", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 192.0, "Balance Contract Duration": 138, "Gap Before Next Helper (Days)": NaN, "Time_Period": "4-7 Months", "Days_Slab": "180+ days"}, {"Replacement Date": "2025-06-11", "Customer Name": "Bharat", "Customer ID": null, "Contract Start Date": "2025-03-23", "Society": "La plazoo", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Housekeeping ", "Helper Name": "Anita", "Helper Start Date": "2025-06-11", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Anjum", "Days_Worked": 161.0, "Balance Contract Duration": 169, "Gap Before Next Helper (Days)": NaN, "Time_Period": "4-7 Months", "Days_Slab": "120-180 days"}, {"Replacement Date": "2025-02-11", "Customer Name": "Mayank ", "Customer ID": null, "Contract Start Date": null, "Society": "DNR reflextion ", "Contract Period (Months)": 11.0, "Days": 330.0, "Placement Type": "Live In", "Work Type": "Baby care ", "Helper Name": "Sharmila", "Helper Start Date": "2025-02-11", "Helper Exit Date": null, "Sales Person": "Ashma", "Helper Provider": "Ashma", "Days_Worked": 281.0, "Balance Contract Duration": 49, "Gap Before Next Helper (Days)": NaN, "Time_Period": "8-11 Months", "Days_Slab": "180+ days"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}, {"Replacement Date": null, "Customer Name": null, "Customer ID": null, "Contract Start Date": null, "Society": null, "Contract Period (Months)": NaN, "Days": 0.0, "Placement Type": null, "Work Type": null, "Helper Name": null, "Helper Start Date": null, "Helper Exit Date": null, "Sales Person": null, "Helper Provider": null, "Days_Worked": NaN, "Balance Contract Duration": null, "Gap Before Next Helper (Days)": NaN, "Time_Period": "Unknown", "Days_Slab": "Unknown"}];
+        const summaryStats = {"total_records": 149, "records_with_dates": 101, "valid_days_worked": 85, "median_days": 33.0, "mean_days": 47.16470588235294, "unique_customers": 76, "unique_helpers": 91, "time_period_counts": {"Unknown": 64, "0-1 Month": 38, "2-3 Months": 37, "4-7 Months": 8, "8-11 Months": 2}, "days_slab_counts": {"Unknown": 64, "0-10 days": 23, "30-60 days": 19, "60-90 days": 18, "20-30 days": 10, "10-20 days": 5, "180+ days": 4, "120-180 days": 3, "90-120 days": 3}, "work_type_counts": {"Baby care": 19, "Baby care ": 11, "Elderly care ": 10, "Housekeeping": 9, "Housekeeping ": 5, "Cooking , Housekeeping ": 5, "Baby Care": 4, "Housekeeping and cooking ": 3, "Baby care and cooking ": 2, "Bbay care ": 2}, "customer_replacement_counts": {"Shalini ": 6, "Shashank": 3, "Bhawana": 3, "Sourabh": 3, "Uma": 3, "Richa": 3, "Ruhna": 3, "Dasney": 2, "Arushi ": 2, "Deepak ": 2, "Subho": 2, "Triveni ": 2, "Jolly ": 2, "Nidhi": 2, "Jaya": 2, "Arif": 1, "Bharat": 1, "Avinash ": 1, "Akhil": 1, "Akansha": 1}, "monthly_data": {"labels": ["Jan 2025", "Feb 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025", "Oct 2025", "Nov 2025", "Dec 2025"], "counts": [1, 1, 2, 1, 27, 20, 25, 17, 5, 2]}};
+        
+        // Global variables
+        let filteredData = [...rawData];
+        let currentPage = 1;
+        const rowsPerPage = 20;
+        let sortColumn = null;
+        let sortDirection = 'asc';
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeFilters();
+            renderDashboard();
+            renderAllCharts();
+        });
+        
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabName === 'data-table') {
+                renderDataTable();
+            } else if (tabName === 'time-period') {
+                renderTimePeriodAnalysis();
+            } else if (tabName === 'customer') {
+                renderCustomerAnalysis();
+            } else if (tabName === 'charts') {
+                renderChartsTab();
+            } else if (tabName === 'insights') {
+                renderInsightsTab();
+            }
+        }
+        
+        function initializeFilters() {
+            const customers = [...new Set(rawData.map(d => d['Customer Name']).filter(c => c))].sort();
+            const customerSelect = document.getElementById('filterCustomer');
+            customers.forEach(customer => {
+                const option = document.createElement('option');
+                option.value = customer;
+                option.textContent = customer;
+                customerSelect.appendChild(option);
+            });
+            
+            const workTypes = [...new Set(rawData.map(d => d['Work Type']).filter(w => w))].sort();
+            const workTypeSelects = ['filterWorkType', 'filterTableWorkType'];
+            workTypeSelects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                workTypes.forEach(type => {
+                    const option = document.createElement('option');
+                    option.value = type;
+                    option.textContent = type;
+                    select.appendChild(option);
+                });
+            });
+        }
+        
+        function applyFilters() {
+            filteredData = [...rawData];
+            
+            const searchTerm = document.getElementById('searchBox')?.value.toLowerCase();
+            if (searchTerm) {
+                filteredData = filteredData.filter(row => 
+                    Object.values(row).some(val => 
+                        val && val.toString().toLowerCase().includes(searchTerm)
+                    )
+                );
+            }
+            
+            const timePeriod = document.getElementById('filterTimePeriod')?.value || 
+                             document.getElementById('filterTableTimePeriod')?.value;
+            if (timePeriod) {
+                filteredData = filteredData.filter(row => row['Time_Period'] === timePeriod);
+            }
+            
+            const workType = document.getElementById('filterWorkType')?.value || 
+                           document.getElementById('filterTableWorkType')?.value;
+            if (workType) {
+                filteredData = filteredData.filter(row => row['Work Type'] === workType);
+            }
+            
+            const customer = document.getElementById('filterCustomer')?.value;
+            if (customer) {
+                filteredData = filteredData.filter(row => row['Customer Name'] === customer);
+            }
+            
+            const daysRange = document.getElementById('filterDaysRange')?.value;
+            if (daysRange) {
+                if (daysRange === '0-10') {
+                    filteredData = filteredData.filter(row => row.Days_Worked >= 0 && row.Days_Worked <= 10);
+                } else if (daysRange === '10-30') {
+                    filteredData = filteredData.filter(row => row.Days_Worked > 10 && row.Days_Worked <= 30);
+                } else if (daysRange === '30-60') {
+                    filteredData = filteredData.filter(row => row.Days_Worked > 30 && row.Days_Worked <= 60);
+                } else if (daysRange === '60-90') {
+                    filteredData = filteredData.filter(row => row.Days_Worked > 60 && row.Days_Worked <= 90);
+                } else if (daysRange === '90+') {
+                    filteredData = filteredData.filter(row => row.Days_Worked > 90);
+                }
+            }
+            
+            updateStats();
+            
+            const activeTab = document.querySelector('.tab-content.active').id;
+            if (activeTab === 'data-table') {
+                currentPage = 1;
+                renderDataTable();
+            } else if (activeTab === 'time-period') {
+                renderTimePeriodAnalysis();
+            } else if (activeTab === 'customer') {
+                renderCustomerAnalysis();
+            } else if (activeTab === 'charts') {
+                renderChartsTab();
+            }
+        }
+        
+        function resetFilters() {
+            document.getElementById('searchBox').value = '';
+            document.querySelectorAll('select').forEach(select => select.selectedIndex = 0);
+            filteredData = [...rawData];
+            updateStats();
+            renderDataTable();
+        }
+        
+        function updateStats() {
+            const validData = filteredData.filter(row => row.Days_Worked !== null);
+            const days = validData.map(row => row.Days_Worked);
+            
+            document.getElementById('stat-total').textContent = rawData.length;
+            document.getElementById('stat-valid').textContent = filteredData.filter(row => row.Days_Worked !== null).length;
+            document.getElementById('stat-median').textContent = days.length ? Math.round(median(days)) : 0;
+            document.getElementById('stat-mean').textContent = days.length ? Math.round(average(days)) : 0;
+            document.getElementById('stat-customers').textContent = new Set(filteredData.map(d => d['Customer Name'])).size;
+            document.getElementById('stat-helpers').textContent = new Set(filteredData.map(d => d['Helper Name'])).size;
+        }
+        
+        function median(arr) {
+            const sorted = arr.sort((a, b) => a - b);
+            const mid = Math.floor(sorted.length / 2);
+            return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+        }
+        
+        function average(arr) {
+            return arr.reduce((a, b) => a + b, 0) / arr.length;
+        }
+        
+        function renderDashboard() {
+            const timePeriodData = getCountsByField('Time_Period');
+            const timePeriodOrder = ['0-1 Month', '2-3 Months', '4-7 Months', '8-11 Months', '12+ Months'];
+            createBarChart('timePeriodChart', 
+                timePeriodOrder.filter(k => timePeriodData[k]),
+                timePeriodOrder.map(k => timePeriodData[k] || 0),
+                ['#FF6B6B', '#FFD93D', '#6BCF7F', '#4ECDC4', '#95E1D3']
+            );
+            
+            const daysSlabData = getCountsByField('Days_Slab');
+            const daysSlabOrder = ['0-10 days', '10-20 days', '20-30 days', '30-60 days', '60-90 days', '90-120 days', '120-180 days', '180+ days'];
+            createBarChart('daysSlabChart',
+                daysSlabOrder.filter(k => daysSlabData[k]),
+                daysSlabOrder.map(k => daysSlabData[k] || 0),
+                ['#FF0000', '#FF6B6B', '#FFD93D', '#FFFF99', '#6BCF7F', '#4ECDC4', '#3498DB', '#9B59B6']
+            );
+            
+            const customerData = getCustomerReplacementCounts();
+            createHorizontalBarChart('topCustomersChart',
+                Object.keys(customerData).slice(0, 15),
+                Object.values(customerData).slice(0, 15)
+            );
+            
+            // Use embedded monthly data
+            createLineChart('monthlyTrendChart',
+                summaryStats.monthly_data.labels,
+                summaryStats.monthly_data.counts
+            );
+        }
+        
+        function renderAllCharts() {
+            renderDashboard();
+        }
+        
+        function getCountsByField(field) {
+            const counts = {};
+            filteredData.forEach(row => {
+                const value = row[field] || 'Unknown';
+                counts[value] = (counts[value] || 0) + 1;
+            });
+            return counts;
+        }
+        
+        function getCustomerReplacementCounts() {
+            const counts = {};
+            filteredData.forEach(row => {
+                const customer = row['Customer Name'] || 'Unknown';
+                counts[customer] = (counts[customer] || 0) + 1;
+            });
+            return Object.entries(counts)
+                .sort(([,a], [,b]) => b - a)
+                .reduce((obj, [key, val]) => ({ ...obj, [key]: val }), {});
+        }
+        
+        function createBarChart(canvasId, labels, data, colors) {
+            const ctx = document.getElementById(canvasId);
+            if (ctx.chart) {
+                ctx.chart.destroy();
+            }
+            
+            ctx.chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Count',
+                        data: data,
+                        backgroundColor: colors || '#667eea',
+                        borderColor: '#333',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function createHorizontalBarChart(canvasId, labels, data) {
+            const ctx = document.getElementById(canvasId);
+            if (ctx.chart) {
+                ctx.chart.destroy();
+            }
+            
+            ctx.chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Replacements',
+                        data: data,
+                        backgroundColor: '#667eea',
+                        borderColor: '#333',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function createLineChart(canvasId, labels, data) {
+            const ctx = document.getElementById(canvasId);
+            if (ctx.chart) {
+                ctx.chart.destroy();
+            }
+            
+            ctx.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Replacements',
+                        data: data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 5
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function createPieChart(canvasId, labels, data, colors) {
+            const ctx = document.getElementById(canvasId);
+            if (ctx.chart) {
+                ctx.chart.destroy();
+            }
+            
+            ctx.chart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors || ['#FF6B6B', '#FFD93D', '#6BCF7F', '#4ECDC4', '#95E1D3', '#F38181', '#AA96DA'],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderDataTable() {
+            const container = document.getElementById('tableContainer');
+            const start = (currentPage - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            const pageData = filteredData.slice(start, end);
+            
+            if (pageData.length === 0) {
+                container.innerHTML = '<div class="no-data">No data to display</div>';
+                return;
+            }
+            
+            let html = '<table class="data-table"><thead><tr>';
+            const columns = ['Replacement Date', 'Customer Name', 'Customer ID', 'Helper Name', 'Days_Worked', 'Work Type', 'Time_Period', 'Days_Slab', 'Society'];
+            
+            columns.forEach(col => {
+                html += `<th onclick="sortTable('${col}')">${col}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            
+            pageData.forEach(row => {
+                html += '<tr>';
+                columns.forEach(col => {
+                    let value = row[col] || 'N/A';
+                    if (col === 'Days_Worked' && value !== 'N/A') {
+                        const days = parseInt(value);
+                        let badgeClass = '';
+                        if (days < 10) badgeClass = 'badge-danger';
+                        else if (days < 30) badgeClass = 'badge-warning';
+                        else if (days < 90) badgeClass = 'badge-info';
+                        else badgeClass = 'badge-success';
+                        value = `<span class="badge ${badgeClass}">${days} days</span>`;
+                    } else if (col === 'Time_Period') {
+                        const period = value;
+                        let badgeClass = '';
+                        if (period === '0-1 Month') badgeClass = 'badge-danger';
+                        else if (period === '2-3 Months') badgeClass = 'badge-warning';
+                        else if (period === '4-7 Months') badgeClass = 'badge-info';
+                        else badgeClass = 'badge-success';
+                        value = `<span class="badge ${badgeClass}">${period}</span>`;
+                    }
+                    html += `<td>${value}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+            
+            renderPagination();
+        }
+        
+        function renderPagination() {
+            const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+            const pagination = document.getElementById('pagination');
+            
+            let html = '';
+            html += `<button onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>← Previous</button>`;
+            html += `<span>Page ${currentPage} of ${totalPages}</span>`;
+            html += `<button onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next →</button>`;
+            
+            pagination.innerHTML = html;
+        }
+        
+        function changePage(page) {
+            const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderDataTable();
+        }
+        
+        function sortTable(column) {
+            if (sortColumn === column) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortColumn = column;
+                sortDirection = 'asc';
+            }
+            
+            filteredData.sort((a, b) => {
+                let aVal = a[column];
+                let bVal = b[column];
+                
+                if (aVal === null || aVal === undefined) return 1;
+                if (bVal === null || bVal === undefined) return -1;
+                
+                if (typeof aVal === 'number' && typeof bVal === 'number') {
+                    return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+                }
+                
+                aVal = aVal.toString().toLowerCase();
+                bVal = bVal.toString().toLowerCase();
+                
+                if (sortDirection === 'asc') {
+                    return aVal > bVal ? 1 : -1;
+                } else {
+                    return aVal < bVal ? 1 : -1;
+                }
+            });
+            
+            renderDataTable();
+        }
+        
+        function exportToCSV() {
+            const columns = ['Replacement Date', 'Customer Name', 'Customer ID', 'Helper Name', 'Days_Worked', 'Work Type', 'Time_Period', 'Days_Slab', 'Society', 'Sales Person'];
+            
+            let csv = columns.join(',') + '\n';
+            
+            filteredData.forEach(row => {
+                const values = columns.map(col => {
+                    let val = row[col] || '';
+                    if (typeof val === 'string' && val.includes(',')) {
+                        val = '"' + val + '"';
+                    }
+                    return val;
+                });
+                csv += values.join(',') + '\n';
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ezyhelpers_replacements.csv';
+            a.click();
+        }
+        
+        function renderTimePeriodAnalysis() {
+            const timePeriodData = getCountsByField('Time_Period');
+            const timePeriodOrder = ['0-1 Month', '2-3 Months', '4-7 Months', '8-11 Months', '12+ Months'];
+            
+            createBarChart('timePeriodDetailChart',
+                timePeriodOrder.filter(k => timePeriodData[k]),
+                timePeriodOrder.map(k => timePeriodData[k] || 0),
+                ['#FF6B6B', '#FFD93D', '#6BCF7F', '#4ECDC4', '#95E1D3']
+            );
+            
+            const counts = timePeriodOrder.map(k => timePeriodData[k] || 0);
+            const cumulative = [];
+            let sum = 0;
+            counts.forEach(c => {
+                sum += c;
+                cumulative.push(sum);
+            });
+            const total = cumulative[cumulative.length - 1];
+            const cumulativePercent = cumulative.map(c => (c / total * 100).toFixed(1));
+            
+            createLineChart('cumulativeChart',
+                timePeriodOrder.filter((k, i) => counts[i] > 0),
+                cumulativePercent.filter((_, i) => counts[i] > 0)
+            );
+            
+            renderTimePeriodTable();
+        }
+        
+        function renderTimePeriodTable() {
+            const container = document.getElementById('timePeriodTable');
+            const timePeriodData = getCountsByField('Time_Period');
+            
+            let html = '<div class="chart-container"><div class="chart-title">Time Period Summary</div>';
+            html += '<table class="data-table"><thead><tr>';
+            html += '<th>Time Period</th><th>Days Range</th><th>Count</th><th>Percentage</th><th>Status</th>';
+            html += '</tr></thead><tbody>';
+            
+            const periods = [
+                { name: '0-1 Month', range: '0-30 days', status: '🔴 CRITICAL' },
+                { name: '2-3 Months', range: '31-90 days', status: '🟡 HIGH' },
+                { name: '4-7 Months', range: '91-210 days', status: '🟢 GOOD' },
+                { name: '8-11 Months', range: '211-330 days', status: '🟢 EXCELLENT' }
+            ];
+            
+            const total = Object.values(timePeriodData).reduce((a, b) => a + b, 0);
+            
+            periods.forEach(period => {
+                const count = timePeriodData[period.name] || 0;
+                const pct = total > 0 ? ((count / total) * 100).toFixed(2) : 0;
+                html += `<tr>
+                    <td><strong>${period.name}</strong></td>
+                    <td>${period.range}</td>
+                    <td>${count}</td>
+                    <td>${pct}%</td>
+                    <td>${period.status}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        }
+        
+        function renderCustomerAnalysis() {
+            const customerCounts = getCustomerReplacementCounts();
+            const minReplacements = parseInt(document.getElementById('filterMinReplacements').value);
+            
+            const filtered = Object.entries(customerCounts)
+                .filter(([_, count]) => count >= minReplacements)
+                .reduce((obj, [key, val]) => ({ ...obj, [key]: val }), {});
+            
+            createHorizontalBarChart('customerDistChart',
+                Object.keys(filtered).slice(0, 20),
+                Object.values(filtered).slice(0, 20)
+            );
+            
+            renderCustomerTable(filtered);
+        }
+        
+        function renderCustomerTable(customerCounts) {
+            const container = document.getElementById('customerTable');
+            
+            let html = '<div class="chart-container"><div class="chart-title">Customer Replacement Details</div>';
+            html += '<table class="data-table"><thead><tr>';
+            html += '<th>#</th><th>Customer Name</th><th>Total Replacements</th><th>Risk Level</th>';
+            html += '</tr></thead><tbody>';
+            
+            Object.entries(customerCounts).slice(0, 30).forEach(([customer, count], idx) => {
+                let riskLevel = '';
+                if (count >= 3) riskLevel = '<span class="badge badge-danger">🔴 HIGH RISK</span>';
+                else if (count >= 2) riskLevel = '<span class="badge badge-warning">🟡 MODERATE</span>';
+                else riskLevel = '<span class="badge badge-success">🟢 LOW</span>';
+                
+                html += `<tr>
+                    <td>${idx + 1}</td>
+                    <td><strong>${customer}</strong></td>
+                    <td>${count}</td>
+                    <td>${riskLevel}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        }
+        
+        function renderChartsTab() {
+            const workTypeData = getCountsByField('Work Type');
+            const topWorkTypes = Object.entries(workTypeData)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 10)
+                .reduce((obj, [key, val]) => ({ ...obj, [key]: val }), {});
+            
+            createPieChart('workTypeChart',
+                Object.keys(topWorkTypes),
+                Object.values(topWorkTypes)
+            );
+            
+            const daysData = filteredData
+                .filter(r => r.Days_Worked !== null)
+                .map(r => r.Days_Worked);
+            
+            const buckets = [0, 10, 20, 30, 60, 90, 120, 180, 300];
+            const bucketCounts = new Array(buckets.length - 1).fill(0);
+            
+            daysData.forEach(days => {
+                for (let i = 0; i < buckets.length - 1; i++) {
+                    if (days >= buckets[i] && days < buckets[i + 1]) {
+                        bucketCounts[i]++;
+                        break;
+                    }
+                }
+            });
+            
+            const bucketLabels = buckets.slice(0, -1).map((b, i) => `${b}-${buckets[i + 1]}`);
+            
+            createBarChart('daysDistChart',
+                bucketLabels,
+                bucketCounts,
+                ['#FF0000', '#FF6B6B', '#FFD93D', '#FFFF99', '#6BCF7F', '#4ECDC4', '#3498DB', '#9B59B6']
+            );
+            
+            // Use embedded monthly data
+            createBarChart('monthChart',
+                summaryStats.monthly_data.labels,
+                summaryStats.monthly_data.counts
+            );
+            
+            const societyData = getCountsByField('Society');
+            const topSocieties = Object.entries(societyData)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 10)
+                .reduce((obj, [key, val]) => ({ ...obj, [key]: val }), {});
+            
+            createHorizontalBarChart('societyChart',
+                Object.keys(topSocieties),
+                Object.values(topSocieties)
+            );
+        }
+        
+        function renderInsightsTab() {
+            const within90 = filteredData.filter(r => r.Days_Worked !== null && r.Days_Worked <= 90).length;
+            const after90 = filteredData.filter(r => r.Days_Worked !== null && r.Days_Worked > 90).length;
+            
+            createPieChart('ninetyDayChart',
+                ['Within 90 Days', 'After 90 Days'],
+                [within90, after90],
+                ['#FF6B6B', '#6BCF7F']
+            );
+            
+            const milestones = [
+                { label: '0-10 days', count: filteredData.filter(r => r.Days_Worked !== null && r.Days_Worked <= 10).length },
+                { label: '11-30 days', count: filteredData.filter(r => r.Days_Worked !== null && r.Days_Worked > 10 && r.Days_Worked <= 30).length },
+                { label: '31-60 days', count: filteredData.filter(r => r.Days_Worked !== null && r.Days_Worked > 30 && r.Days_Worked <= 60).length },
+                { label: '61-90 days', count: filteredData.filter(r => r.Days_Worked !== null && r.Days_Worked > 60 && r.Days_Worked <= 90).length },
+                { label: '91-180 days', count: filteredData.filter(r => r.Days_Worked !== null && r.Days_Worked > 90 && r.Days_Worked <= 180).length },
+                { label: '180+ days', count: filteredData.filter(r => r.Days_Worked !== null && r.Days_Worked > 180).length }
+            ];
+            
+            createBarChart('milestoneChart',
+                milestones.map(m => m.label),
+                milestones.map(m => m.count),
+                ['#FF0000', '#FF6B6B', '#FFD93D', '#FFFF99', '#6BCF7F', '#4ECDC4']
+            );
+            
+            const customerCounts = getCustomerReplacementCounts();
+            const highRisk = Object.entries(customerCounts)
+                .filter(([_, count]) => count >= 3)
+                .reduce((obj, [key, val]) => ({ ...obj, [key]: val }), {});
+            
+            createHorizontalBarChart('highRiskChart',
+                Object.keys(highRisk),
+                Object.values(highRisk)
+            );
+        }
+    </script>
+</body>
+</html>
